@@ -1,0 +1,273 @@
+Here’s the **A → Z master checklist** to turn your current PRISM-SAFE into an **elite / grandmaster** project. No fluff. This is the full list of what to **change + add + advance + complete**.
+
+---
+
+## 0) Repo & Packaging (first impression matters)
+
+1. Remove junk from zip/repo: `.venv/`, `__pycache__/`, `.git/`, large temp files
+2. Add proper `requirements.txt` (or `pyproject.toml`)
+3. Add `.gitignore` (venv, cache, logs, videos, weights)
+4. Add **README**: setup, run, demo steps, hardware options
+5. Add `.env.example` for tokens/keys (Telegram, etc.)
+6. Add project structure (no “everything in app.py”)
+
+✅ Output: anyone can run it in 5 minutes.
+
+---
+
+## 1) Clean Architecture (stop spaghetti)
+
+7. Split code into modules:
+
+   * `core/detection.py`
+   * `core/tracking.py`
+   * `core/metrics.py`
+   * `core/risk.py`
+   * `services/alerts.py`
+   * `ui/dashboard.py` (Flask)
+8. Remove circular imports (alert checker importing app etc.)
+9. Add config file (`config.yaml`): camera list, ROI zones, thresholds, cooldown
+10. Logging system (`logs/`) with rotation
+
+✅ Output: stable, maintainable system.
+
+---
+
+## 2) Camera & Streaming System (production-grade)
+
+11. Stable camera manager (reconnect on failure)
+12. Multi-source support:
+
+* webcam
+* IP cam
+* video file (for demo)
+* ESP32-CAM later
+
+13. Frame pipeline:
+
+* capture thread
+* inference queue
+* render thread
+
+14. FPS + latency shown on dashboard
+
+✅ Output: no random freezing, smooth demo.
+
+---
+
+## 3) Detection (your base layer must be solid)
+
+15. YOLO person detection with confidence filtering
+16. Proper resizing + letterbox handling
+17. Handle low-light/noise (basic preprocessing toggle)
+18. Track detection quality metrics (avg conf, missed frames)
+
+✅ Output: reliable person detection.
+
+---
+
+## 4) Tracking (this is where “elite” starts)
+
+19. Add tracking: ByteTrack or DeepSORT
+20. Maintain track IDs per person
+21. Compute per-person motion vectors
+22. Handle occlusion + re-identification stability
+
+✅ Output: you measure **movement behavior**, not just count.
+
+---
+
+## 5) Zone & Bottleneck Intelligence (not just left/right)
+
+23. ROI zone editor (even simple: draw rectangles in config)
+24. Zones: entry, exit, corridor, staircase, chokepoint
+25. Compute metrics **per zone** + global
+26. Bottleneck detection:
+
+* rising density in exit zone
+* low outflow rate vs inflow rate
+
+27. Crowd flow direction per zone
+
+✅ Output: your system can say “danger at EXIT-2”, not vague “risk high”.
+
+---
+
+## 6) Risk Metrics (must be scientific, explainable)
+
+28. Density (people/m² proxy) per zone
+29. Density growth rate ΔD/Δt
+30. Compression index (distance-based / bbox overlap proxy)
+31. Motion instability (direction variance / entropy)
+32. Optical flow turbulence score
+33. Queue pressure score (inflow - outflow)
+34. Final Risk Score = weighted fusion of metrics
+35. Automatic calibration (baseline at start: first 30–60 sec)
+
+✅ Output: a real **risk engine**, not “count/20”.
+
+---
+
+## 7) Prediction (grandmaster feature)
+
+36. Short-term forecasting: predict risk 5–30 seconds ahead
+
+* baseline: EMA trend extrapolation
+* better: tiny LSTM/TCN on risk time-series
+
+37. Early warning trigger: “future risk crosses threshold”
+
+✅ Output: **predictive** stampede prevention (your key claim).
+
+---
+
+## 8) Alerts (no false alarm nonsense)
+
+38. Alert rules must use:
+
+* persistence (risk high for X seconds)
+* hysteresis (avoid rapid toggling)
+* cooldown (avoid spam)
+
+39. Multi-level alerts:
+
+* Yellow: caution
+* Orange: prepare intervention
+* Red: immediate action
+
+40. Alert payload must include:
+
+* camera + zone
+* risk breakdown (which metric caused it)
+* snapshot frame
+
+41. Telegram/SMS/Email integration (Telegram already — refine it)
+
+✅ Output: believable alert system, not annoying spam.
+
+---
+
+## 9) Dashboard (judges love clarity)
+
+42. Live video with overlay:
+
+* bounding boxes
+* zone boxes
+* arrows for flow
+* risk meter per zone
+
+43. Risk timeline graph (last 5 min)
+44. Alert timeline table (timestamp, zone, level, reason)
+45. “Explainability panel”:
+
+* Density: x
+* Growth: y
+* Turbulence: z
+
+46. Operator action buttons (for demo):
+
+* “Open Gate”
+* “Send Announcement”
+* “Dispatch Staff”
+* “Stop Inflow”
+
+47. Dark mode / clean UI polish
+
+✅ Output: looks like a real control-room product.
+
+---
+
+## 10) Data, Logs & Reports (proof matters)
+
+48. Store metadata to SQLite/CSV:
+
+* per second metrics
+* per alert details
+
+49. Incident report generator:
+
+* start/end
+* peak risk
+* zones involved
+* screenshots
+
+50. Export button on dashboard
+
+✅ Output: not just live demo — you produce evidence.
+
+---
+
+## 11) Testing & Evaluation (this separates winners)
+
+51. Build demo dataset (10–20 clips)
+52. Define ground truth events (surge, bottleneck)
+53. Evaluate:
+
+* alert precision / recall
+* time-to-alert (seconds before critical)
+* false alarm rate/hour
+
+54. Stress test FPS under load
+55. Unit tests for risk metrics
+
+✅ Output: you can **prove** it works.
+
+---
+
+## 12) AIoT Sensor Fusion (only if you claim AIoT)
+
+56. Add environmental sensors (real or simulated):
+
+* CO₂
+* temperature
+* PM2.5
+
+57. Fuse into risk score:
+
+* high CO₂ = higher panic probability
+* high temp = heat-stress multiplier
+
+58. Show sensor panel on dashboard
+
+✅ Output: AIoT claim becomes real.
+
+---
+
+## 13) Privacy & Safety Compliance (smart move)
+
+59. Face blur / anonymization toggle
+60. “No video stored” mode (store only metadata)
+61. Warning labels + consent note in UI (for public deployment)
+
+✅ Output: judges trust you more.
+
+---
+
+## 14) Deployment (final boss)
+
+62. Dockerize (optional but elite)
+63. One-click run script
+64. Environment-based config (dev vs demo)
+65. Runs on low-end laptop smoothly (optimize)
+
+✅ Output: product-level readiness.
+
+---
+
+# If you do ONLY 10 things, do these (highest ROI)
+
+1. Tracking (ByteTrack/DeepSORT)
+2. Real zone system + bottleneck ROIs
+3. Proper risk fusion score (density+growth+turbulence+compression)
+4. Alert persistence/hysteresis/cooldown + “reason”
+5. Risk timeline + alert timeline dashboard
+6. Auto-calibration baseline
+7. Prediction (5–30 sec ahead)
+8. Logging + incident report export
+9. Evaluation metrics (precision/recall/time-to-alert)
+10. Repo cleanup + proper architecture
+
+---
+
+Now pick **Item #1** we should attack first.
+Don’t choose randomly. The correct order is: **Repo cleanup → Architecture → Tracking → Zones → Risk → Alerts → Dashboard → Evaluation → Prediction → Deployment.**

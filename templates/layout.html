@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PRISM SAFE</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Your existing stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <!-- === PWA / Installable App Tags === -->
+    <!-- Manifest file - tells browser how to install the app -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    
+    <!-- Theme color for browser chrome / address bar -->
+    <meta name="theme-color" content="#00ffcc">
+    
+    <!-- iOS / Safari support for fullscreen app mode -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    
+    <!-- Apple touch icon (shown on home screen when added) -->
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+    <!-- Optional: larger icon for higher-res devices -->
+    <link rel="apple-touch-icon" sizes="512x512" href="{{ url_for('static', filename='icons/icon-512.png') }}">
+
+    <!-- === End PWA tags === -->
+</head>
+
+<body>
+
+<div class="main-layout">
+
+    {% if session.get("role") %}
+    <div class="sidebar">
+        <h2>🚨 PRISM SAFE</h2>
+
+        {% if session.get("role") == "authority" %}
+            <a href="/authority">📡 Dashboard</a>
+            <a href="/alerts">🚨 Alerts</a>
+            <a href="/logs">📊 Logs</a>
+            <a href="/settings">⚙ Settings</a>
+        {% endif %}
+
+        {% if session.get("role") == "user" %}
+            <a href="/user">🏠 Home</a>
+        {% endif %}
+
+        <a href="/logout" class="logout">🔓 Logout</a>
+    </div>
+    {% endif %}
+
+    <div class="content">
+        {% block content %}{% endblock %}
+    </div>
+
+</div>
+
+<!-- === Service Worker Registration (add this at the end of body) === -->
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function() {
+            navigator.serviceWorker.register('/static/sw.js')
+                .then(registration => {
+                    console.log('Service Worker registered with scope:', registration.scope);
+                })
+                .catch(error => {
+                    console.error('Service Worker registration failed:', error);
+                });
+        });
+    }
+</script>
+
+</body>
+</html>

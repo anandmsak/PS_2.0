@@ -1,0 +1,7 @@
+ultralytics
+opencv-python
+flask
+python-dotenv
+requests
+pyyaml
+numpy

@@ -1,0 +1,72 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<h2>🚨 PRISM-SAFE 2.0 Authority Dashboard</h2>
+
+<div class="video-container">
+    <img src="/video/CAM1" alt="Live Feed - CAM1" width="800" style="border:3px solid #00ffcc;border-radius:12px;">
+</div>
+
+<h3 style="margin-top:20px;">🔥 Live 3x3 Risk Intelligence</h3>
+<div id="grid-CAM1" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:800px;margin:15px 0;">
+    <!-- 3x3 grid will appear here automatically -->
+</div>
+
+<h3 id="top-hotspot" style="color:#ffdd57;font-size:22px;"></h3>
+
+<button onclick="triggerAlert()" class="alert-btn" style="margin:20px 0;">🚨 MANUAL ALERT</button>
+
+<h3>Recent Alerts</h3>
+<div id="alerts">
+    <p style="opacity:0.7;">Loading alerts...</p>
+</div>
+
+<script>
+// Update 3x3 grid + top hotspot
+setInterval(() => {
+    fetch("/api/status")
+        .then(r => r.json())
+        .then(data => {
+            const cam = "CAM1";
+            if (!data[cam]) return;
+
+            let html = "";
+            data[cam].sri.forEach((s, i) => {
+                const col = s < 0.3 ? '#00ff00' : s < 0.55 ? '#ffff00' : s < 0.75 ? '#ff8800' : '#ff0000';
+                html += `<div style="background:${col};color:#000;padding:12px;text-align:center;font-weight:bold;border-radius:8px;">S${i+1}<br>${s}</div>`;
+            });
+            document.getElementById("grid-" + cam).innerHTML = html;
+
+            document.getElementById("top-hotspot").innerHTML = 
+                `🔥 TOP HOTSPOT: S${data[cam].top_segment} — ${data[cam].top_label} (SRI ${data[cam].top_sri})`;
+        });
+}, 700);
+
+// Manual Alert
+function triggerAlert() {
+    const btn = document.querySelector(".alert-btn");
+    btn.disabled = true;
+    btn.textContent = "Sending...";
+
+    fetch("/manual_alert", { method: "POST" })
+        .then(r => r.json())
+        .then(d => alert(d.status === "sent" ? "✅ Alert Sent to Telegram!" : "⚠️ Failed"))
+        .finally(() => {
+            btn.disabled = false;
+            btn.textContent = "🚨 MANUAL ALERT";
+        });
+}
+
+// Auto refresh alerts
+setInterval(() => {
+    fetch("/api/alerts").then(r => r.json()).then(data => {
+        let html = "";
+        data.slice(0,5).forEach(a => {
+            html += `<div class="alert-item"><strong>${a.Time}</strong> — ${a.Message}</div>`;
+        });
+        document.getElementById("alerts").innerHTML = html || "<p>No alerts yet</p>";
+    });
+}, 3000);
+</script>
+
+{% endblock %}
