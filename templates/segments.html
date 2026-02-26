@@ -1,0 +1,67 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<h2>🗺 Segments View</h2>
+<p>This page shows static segment views for location mapping. Capture reference photos from the dashboard to visualize what each segment represents (e.g., a snapshot of the area). Edit labels to map segments to real places (e.g., "Entrance Left"). No live video here to reduce lag.</p>
+
+{% for cam in cameras %}
+<h3>{{ cam.id }} Segments</h3>
+<img src="/static/segments/{{ cam.id }}_grid.jpg?{{ now('unix') }}" alt="{{ cam.id }} Gridded View" width="800" style="border:3px solid #00ffcc;border-radius:12px;margin-bottom:20px;" onerror="this.src='https://via.placeholder.com/800?text=Capture+Photos+First';">
+
+<div id="grid-{{ cam.id }}" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:800px;margin:15px 0;">
+    <!-- Grid populated by JS -->
+</div>
+{% endfor %}
+
+<script>
+// Load labels and SRI values
+function loadData() {
+    fetch("/api/status")
+        .then(r => r.json())
+        .then(data => {
+            for (const cam in data) {
+                let html = "";
+                data[cam].sri.forEach((s, i) => {
+                    const col = s < 0.3 ? '#00ff00' : s < 0.55 ? '#ffff00' : s < 0.75 ? '#ff8800' : '#ff0000';
+                    const seg = i + 1;
+                    html += `
+                        <div style="border:1px solid #ccc;padding:12px;text-align:center;background:${col};color:#000;border-radius:8px;">
+                            <img src="/static/segments/${cam}_S${seg}.jpg?${new Date().getTime()}" alt="Segment ${seg}" width="200" onerror="this.src='https://via.placeholder.com/200?text=Capture+Photo';">
+                            <p>S${seg} (SRI: ${s.toFixed(3)})</p>
+                            <input type="text" id="label-${cam}-${seg}" placeholder="Label (e.g., Entrance Left)">
+                            <button onclick="saveLabel('${cam}', ${seg}, document.getElementById('label-${cam}-${seg}').value)">Save Label</button>
+                        </div>`;
+                });
+                document.getElementById(`grid-${cam}`).innerHTML = html;
+            }
+            // Load labels
+            fetch("/api/labels")
+                .then(r => r.json())
+                .then(labels => {
+                    for (const cam in labels) {
+                        for (const seg in labels[cam]) {
+                            const input = document.getElementById(`label-${cam}-${seg}`);
+                            if (input) input.value = labels[cam][seg];
+                        }
+                    }
+                });
+        });
+}
+
+// Save label
+function saveLabel(cam, seg, label) {
+    fetch("/save_label", {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({cam, seg, label})
+    }).then(r => r.json()).then(d => {
+        if (d.status === "saved") alert("Label saved!");
+        else alert("Error saving label");
+    });
+}
+
+setInterval(loadData, 5000);  // Update SRI every 5s
+loadData();  // Initial load
+</script>
+
+{% endblock %}

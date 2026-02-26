@@ -3,70 +3,123 @@
 
 <h2>🚨 PRISM-SAFE 2.0 Authority Dashboard</h2>
 
-<div class="video-container">
-    <img src="/video/CAM1" alt="Live Feed - CAM1" width="800" style="border:3px solid #00ffcc;border-radius:12px;">
+{% for cam in cameras %}
+
+<div class="camera-section" style="margin-bottom: 50px; border-bottom: 2px solid #00ffcc; padding-bottom: 30px;">
+    <h3 style="color:#00ffcc;">📹 {{ cam.id }} — Live Feed</h3>
+    
+    <!-- Live Video -->
+    <div class="video-container">
+        <img src="/video/{{ cam.id }}" 
+             alt="Live {{ cam.id }}" 
+             style="width:100%; max-width:900px; border:4px solid #00ffcc; border-radius:12px;">
+    </div>
+
+    <!-- 3x3 Risk Grid -->
+    <h4 style="margin-top:20px;">🔥 Live 3x3 Risk Intelligence for {{ cam.id }}</h4>
+    <div id="grid-{{ cam.id }}" 
+         style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; width:900px; margin:15px 0;">
+        <!-- JS will fill this -->
+    </div>
+
+    <!-- Top Hotspot -->
+    <h3 id="top-hotspot-{{ cam.id }}" 
+        style="color:#ffdd57; font-size:24px; margin:10px 0;">
+    </h3>
+
+    <!-- Manual Alert -->
+    <button onclick="triggerManualAlert('{{ cam.id }}')" 
+            class="alert-btn" 
+            style="background:#ff4757; padding:12px 24px; font-size:16px;">
+        🚨 MANUAL ALERT — {{ cam.id }}
+    </button>
 </div>
 
-<h3 style="margin-top:20px;">🔥 Live 3x3 Risk Intelligence</h3>
-<div id="grid-CAM1" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:800px;margin:15px 0;">
-    <!-- 3x3 grid will appear here automatically -->
-</div>
+{% endfor %}
 
-<h3 id="top-hotspot" style="color:#ffdd57;font-size:22px;"></h3>
-
-<button onclick="triggerAlert()" class="alert-btn" style="margin:20px 0;">🚨 MANUAL ALERT</button>
-
-<h3>Recent Alerts</h3>
-<div id="alerts">
-    <p style="opacity:0.7;">Loading alerts...</p>
+<!-- Global Recent Alerts -->
+<h3>📜 Recent Alerts (All Cameras)</h3>
+<div id="alerts" style="max-height:300px; overflow-y:auto;">
+    <p>Loading alerts...</p>
 </div>
 
 <script>
-// Update 3x3 grid + top hotspot
-setInterval(() => {
+// ===================== UPDATE ALL CAMERAS =====================
+function updateAllCameras() {
     fetch("/api/status")
         .then(r => r.json())
         .then(data => {
-            const cam = "CAM1";
-            if (!data[cam]) return;
+            for (const camId in data) {
+                const camData = data[camId];
 
-            let html = "";
-            data[cam].sri.forEach((s, i) => {
-                const col = s < 0.3 ? '#00ff00' : s < 0.55 ? '#ffff00' : s < 0.75 ? '#ff8800' : '#ff0000';
-                html += `<div style="background:${col};color:#000;padding:12px;text-align:center;font-weight:bold;border-radius:8px;">S${i+1}<br>${s}</div>`;
-            });
-            document.getElementById("grid-" + cam).innerHTML = html;
+                // 3x3 Grid
+                let html = "";
+                camData.sri.forEach((s, i) => {
+                    const color = s < 0.30 ? '#00ff00' : 
+                                  s < 0.55 ? '#ffff00' : 
+                                  s < 0.75 ? '#ff8800' : '#ff0000';
+                    html += `
+                        <div style="background:${color}; color:#000; padding:14px; text-align:center; 
+                                    font-weight:bold; border-radius:8px; font-size:15px;">
+                            S${i+1}<br><span style="font-size:18px;">${s}</span>
+                        </div>`;
+                });
+                const gridEl = document.getElementById(`grid-${camId}`);
+                if (gridEl) gridEl.innerHTML = html;
 
-            document.getElementById("top-hotspot").innerHTML = 
-                `🔥 TOP HOTSPOT: S${data[cam].top_segment} — ${data[cam].top_label} (SRI ${data[cam].top_sri})`;
+                // Top Hotspot
+                const hotspotEl = document.getElementById(`top-hotspot-${camId}`);
+                if (hotspotEl) {
+                    hotspotEl.innerHTML = `🔥 TOP HOTSPOT: S${camData.top_segment} — ${camData.top_label} (SRI ${camData.top_sri})`;
+                }
+            }
+        })
+        .catch(err => console.log("API error:", err));
+}
+
+// ===================== MANUAL ALERT =====================
+function triggerManualAlert(camId) {
+    const btns = document.querySelectorAll('.alert-btn');
+    btns.forEach(b => { b.disabled = true; b.textContent = "Sending..." });
+
+    fetch("/manual_alert", { 
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ camera: camId })
+    })
+    .then(r => r.json())
+    .then(d => {
+        alert(d.status === "sent" ? `✅ MANUAL ALERT SENT for ${camId}!` : "❌ Failed");
+    })
+    .finally(() => {
+        btns.forEach(b => { 
+            b.disabled = false; 
+            b.textContent = `🚨 MANUAL ALERT — ${b.textContent.split('—')[1] || b.getAttribute('onclick').match(/'([^']+)'/)[1]}`; 
         });
-}, 700);
+    });
+}
 
-// Manual Alert
-function triggerAlert() {
-    const btn = document.querySelector(".alert-btn");
-    btn.disabled = true;
-    btn.textContent = "Sending...";
-
-    fetch("/manual_alert", { method: "POST" })
+// ===================== GLOBAL ALERTS =====================
+function loadAlerts() {
+    fetch("/api/alerts")
         .then(r => r.json())
-        .then(d => alert(d.status === "sent" ? "✅ Alert Sent to Telegram!" : "⚠️ Failed"))
-        .finally(() => {
-            btn.disabled = false;
-            btn.textContent = "🚨 MANUAL ALERT";
+        .then(data => {
+            let html = "";
+            data.slice(0, 8).forEach(a => {
+                html += `<div style="background:#1e3c72; padding:10px; margin:6px 0; border-radius:6px;">
+                            <strong>${a.Time}</strong> — ${a.Message || a.Type}
+                         </div>`;
+            });
+            document.getElementById("alerts").innerHTML = html || "<p>No alerts yet</p>";
         });
 }
 
-// Auto refresh alerts
-setInterval(() => {
-    fetch("/api/alerts").then(r => r.json()).then(data => {
-        let html = "";
-        data.slice(0,5).forEach(a => {
-            html += `<div class="alert-item"><strong>${a.Time}</strong> — ${a.Message}</div>`;
-        });
-        document.getElementById("alerts").innerHTML = html || "<p>No alerts yet</p>";
-    });
-}, 3000);
+// ===================== START =====================
+setInterval(updateAllCameras, 800);   // Fast update
+setInterval(loadAlerts, 3000);
+
+updateAllCameras();
+loadAlerts();
 </script>
 
 {% endblock %}

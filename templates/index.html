@@ -12,7 +12,7 @@
 </header>
 
 <div class="dashboard">
-
+    {% if cameras %}
     {% for cam in cameras %}
     <div class="camera-card">
         <div class="camera-header">
@@ -20,40 +20,47 @@
             <span class="status-dot online"></span>
         </div>
 
-        <img src="/video/{{ cam.id }}" class="video-feed">
+        <img src="/video/{{ cam.id }}" class="video-feed" alt="Live from {{ cam.id }}">
 
         <div class="stats" id="stats-{{ cam.id }}"></div>
-    </div>
     {% endfor %}
-
-</div>
-
-<div class="alert-panel">
-    <h2>System Alerts</h2>
-    <div id="alert-box">No alerts</div>
+    {% else %}
+    <p>No cameras configured. Check app.py.</p>
+    {% endif %}
+    <div id="alert-box">Loading alerts...</div>
 </div>
 
 <script>
 async function updateStats() {
-    const response = await fetch('/stats');
-    const data = await response.json();
+    try {
+        const response = await fetch('/api/status');  // Updated to /api/status
+        const data = await response.json();
 
-    let alertText = "No alerts";
+        let alertText = "No alerts";
 
-    for (const cam in data) {
-        document.getElementById("stats-" + cam).innerHTML =
-            `Left: ${data[cam].left_sri} (${data[cam].left_status})<br>
-             Right: ${data[cam].right_sri} (${data[cam].right_status})`;
+        for (const cam in data) {
+            const left_sri = data[cam].sri[0] || 0;  // Example: left is first SRI
+            const right_sri = data[cam].sri[1] || 0;
+            const left_status = (left_sri > 0.75 ? "CRITICAL" : "SAFE");
+            const right_status = (right_sri > 0.75 ? "CRITICAL" : "SAFE");
 
-        if (data[cam].left_status === "CRITICAL" || data[cam].right_status === "CRITICAL") {
-            alertText = `⚠ CRITICAL RISK in ${cam}`;
+            document.getElementById("stats-" + cam).innerHTML =
+                `Left: ${left_sri} (${left_status})<br>
+                 Right: ${right_sri} (${right_status})`;
+
+            if (left_status === "CRITICAL" || right_status === "CRITICAL") {
+                alertText = `⚠ CRITICAL RISK in ${cam}`;
+            }
         }
-    }
 
-    document.getElementById("alert-box").innerText = alertText;
+        document.getElementById("alert-box").innerText = alertText;
+    } catch (e) {
+        document.getElementById("alert-box").innerText = "Error loading stats";
+    }
 }
 
 setInterval(updateStats, 1000);
+updateStats();
 </script>
 
 </body>
